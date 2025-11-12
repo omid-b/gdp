@@ -1,79 +1,57 @@
+# cython: language_level=3
+import numpy as np
+from math import dist, sin, cos, acos, atan2, degrees, radians
 
-# a set of cythonized functions
+# Weighted calculation function
+cpdef calc_wgt(double xg, double yg,
+               double[:] xnode,
+               double[:] ynode,
+               double smoothing):
+    """
+    Calculate weights based on distance and smoothing factor.
+    """
+    cdef Py_ssize_t nnodes = xnode.shape[0]
+    cdef double alpha = 1 / (smoothing ** 2)
 
-cimport numpy as _np
-from cython.view cimport array
-
-
-import numpy as np 
-from math import dist
-from math import sin
-from math import cos
-from math import acos
-from math import atan2
-from math import degrees
-from math import radians
-
-
-def calc_wgt( double xg, double yg,  _np.ndarray[_np.float64_t, ndim=1] xnode,\
-    _np.ndarray[_np.float64_t, ndim=1] ynode,  double smoothing):
-    cdef int nnodes
-    cdef double alpha
-    cdef _np.ndarray[_np.float64_t, ndim=1] Xg
-    cdef _np.ndarray[_np.float64_t, ndim=1] Yg
-    cdef _np.ndarray[_np.float64_t, ndim=1] adistsq
-    cdef _np.ndarray[_np.float64_t, ndim=1] wgt
-    cdef _np.ndarray[_np.float64_t, ndim=1] mask
-
-    nnodes = len(xnode)
-    alpha = 1 / (smoothing ** 2)
+    # Use NumPy for vectorized operations
     Xg = np.ones(nnodes) * xg
     Yg = np.ones(nnodes) * yg
-    adistsq = alpha * ( (Xg - xnode)**2 + (Yg - ynode)**2 )
+    adistsq = alpha * ((Xg - np.asarray(xnode)) ** 2 + (Yg - np.asarray(ynode)) ** 2)
     wgt = np.exp(-adistsq)
+
+    # Apply mask for distances less than smoothing
     mask = np.ma.masked_less(adistsq, smoothing).mask * np.ones(nnodes)
     wgt = wgt * mask
     return wgt
 
 
-##############################
-# ADAPTIVE GRIDDING FUNCTIONS (JUST FOR TEST AT THIS STAGE!)
+# Adaptive smoothing function
+cpdef calc_nodes_smoothing(double[:] data_x,
+                            double[:] data_y,
+                            double[:] nodes_x,
+                            double[:] nodes_y,
+                            double smoothfactor,
+                            double maxdist):
+    """
+    Calculate adaptive smoothing for nodes based on nearest data points.
+    """
+    cdef Py_ssize_t data_len = data_x.shape[0]
+    cdef Py_ssize_t nodes_len = nodes_x.shape[0]
+    cdef int i, j
+    cdef double xn, yn, xd, yd
 
-def calc_nodes_smoothing(\
-    _np.ndarray[_np.float64_t, ndim=1] data_x,
-    _np.ndarray[_np.float64_t, ndim=1] data_y,\
-    _np.ndarray[_np.float64_t, ndim=1] nodes_x,\
-    _np.ndarray[_np.float64_t, ndim=1] nodes_y,\
-    double smoothfactor,
-    double maxdist):
-    cdef int i
-    cdef int j
-    cdef double xn
-    cdef double yn
-    cdef double xd
-    cdef double yd
-    cdef int data_len
-    cdef int nodes_len
-    cdef _np.ndarray[_np.float64_t, ndim=1] dists
-    cdef _np.ndarray[_np.float64_t, ndim=1] nodes_smoothing
-    # calculate nodes smoothing (adaptive smoothing)
-    data_len = len(data_x)
-    nodes_len = len(nodes_x)
-
+    # Allocate arrays
     dists = np.zeros(data_len, dtype=np.double)
-
     nodes_smoothing = np.zeros(nodes_len, dtype=np.double)
 
-    for i, xn in enumerate(nodes_x):
+    for i in range(nodes_len):
+        xn = nodes_x[i]
         yn = nodes_y[i]
-        for j, xd in enumerate(data_x):
+        for j in range(data_len):
+            xd = data_x[j]
             yd = data_y[j]
             dists[j] = dist([xn, yn], [xd, yd])
-        dists = np.sort(dists)
-        # use second closest data point distance for smoothing
+        dists.sort()
+        # Use second closest point for smoothing
         nodes_smoothing[i] = dists[1] * smoothfactor
     return nodes_smoothing
-
-
-
-

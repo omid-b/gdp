@@ -48,7 +48,8 @@ setup(
 	cmdclass=cmdclass,
     setup_requires=['numpy','cython'],
 	include_package_data=True,
-    ext_modules=cythonize(["src/gdp/_funcs.pyx", "src/gdp/_geographic.pyx"])
+    ext_modules=cythonize(["src/gdp/_funcs.pyx", "src/gdp/_geographic.pyx"]),
+	compiler_directives={"language_level": "3"}
 )
 
 
