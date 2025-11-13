@@ -264,10 +264,13 @@ def plot_features(args):
     region_lats = []
     # read geotiff if available
     if args.geotiff != None:
-        import rasterio
-        import earthpy.plot as ep
-        import earthpy.mask as em
-        from earthpy.mask import mask_pixels
+        import rasterio        
+        import warnings
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", module="earthpy")
+            import earthpy.plot as ep
+            import earthpy.mask as em
+            from earthpy.mask import mask_pixels
         try:
             geotiff = rasterio.open(args.geotiff[0])
         except Exception as e:

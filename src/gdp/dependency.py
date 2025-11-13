@@ -32,16 +32,16 @@ def check_all():
     except:
         print("Import Error: 'import configparser'")
         num_errors += 1
-    try:
-        import earthpy.mask as em
-    except:
-        print("Import Error: 'import earthpy.mask as em'")
-        num_errors += 1
-    try:
-        import earthpy.plot as ep
-    except:
-        print("Import Error: 'import earthpy.plot as ep'")
-        num_errors += 1
+    # try:
+    #     import earthpy.mask as em
+    # except:
+    #     print("Import Error: 'import earthpy.mask as em'")
+    #     num_errors += 1
+    # try:
+    #     import earthpy.plot as ep
+    # except:
+    #     print("Import Error: 'import earthpy.plot as ep'")
+    #     num_errors += 1
     try:
         import geopandas as gpd
     except:
