@@ -218,7 +218,7 @@ class EVENTS:
             if data_exist:
                 for i in range(cat.count()):
                     origins=str(cat[i].origins[0])
-                    origins=re.split("\n|\s|,|\=|\:|\(|\)",origins)
+                    origins=re.split(r"\n|\s|,|\=|\:|\(|\)",origins)
                     while '' in origins:
                         origins.remove('')
                     lat   = "%8.4f" %(float(origins[origins.index('latitude')+1]))
@@ -252,7 +252,7 @@ class EVENTS:
                     julday = "%3d" %(datetime.julday)
                     # event magnitude
                     magnitude=str(cat[i].magnitudes[0])
-                    magnitude=re.split("\n|\s|,|\=|\:|\(|\)",magnitude)
+                    magnitude=re.split(r"\n|\s|,|\=|\:|\(|\)",magnitude)
                     while '' in magnitude:
                         magnitude.remove('')
                     mag   = "%3.1f" %(float(magnitude[magnitude.index('mag')+1]))

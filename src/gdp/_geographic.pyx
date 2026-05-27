@@ -5,12 +5,20 @@ from math import sin, cos, atan2, radians, degrees, sqrt
 # Point Class
 # -----------------------------
 cdef class Point:
-    cdef double lon
-    cdef double lat
+    cdef double _lon
+    cdef double _lat
 
     def __init__(self, double lon, double lat):
-        self.lon = lon
-        self.lat = lat
+        self._lon = lon
+        self._lat = lat
+
+    @property
+    def lon(self):
+        return self._lon
+
+    @property
+    def lat(self):
+        return self._lat
 
 
 # -----------------------------
@@ -28,10 +36,10 @@ cdef class Line:
         """
         Calculate great-circle arc between two points (degrees).
         """
-        cdef double lon1 = radians(self.point1.lon)
-        cdef double lat1 = radians(self.point1.lat)
-        cdef double lon2 = radians(self.point2.lon)
-        cdef double lat2 = radians(self.point2.lat)
+        cdef double lon1 = radians(self.point1._lon)
+        cdef double lat1 = radians(self.point1._lat)
+        cdef double lon2 = radians(self.point2._lon)
+        cdef double lat2 = radians(self.point2._lat)
         cdef double delta_lon = lon2 - lon1
         cdef double delta_lat = lat2 - lat1
         cdef double a = (sin(delta_lat / 2))**2 + cos(lat1) * cos(lat2) * (sin(delta_lon / 2))**2
@@ -42,7 +50,7 @@ cdef class Line:
         """
         Calculate distance between two points using adaptive Earth radius.
         """
-        cdef double mid_lat = radians((self.point1.lat + self.point2.lat) / 2)
+        cdef double mid_lat = radians((self.point1._lat + self.point2._lat) / 2)
         cdef double r1 = 6378.0  # Equatorial radius (km)
         cdef double r2 = 6356.0  # Polar radius (km)
         cdef double a1 = r1**2 * cos(mid_lat)
@@ -56,10 +64,10 @@ cdef class Line:
         """
         Calculate azimuth from point1 to point2 (degrees).
         """
-        cdef double lon1 = radians(self.point1.lon)
-        cdef double lat1 = radians(self.point1.lat)
-        cdef double lon2 = radians(self.point2.lon)
-        cdef double lat2 = radians(self.point2.lat)
+        cdef double lon1 = radians(self.point1._lon)
+        cdef double lat1 = radians(self.point1._lat)
+        cdef double lon2 = radians(self.point2._lon)
+        cdef double lat2 = radians(self.point2._lat)
         cdef double delta_lon = lon2 - lon1
         cdef double az = atan2(sin(delta_lon) * cos(lat2),
                                cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(delta_lon))
@@ -72,10 +80,10 @@ cdef class Line:
         """
         Calculate back-azimuth from point2 to point1 (degrees).
         """
-        cdef double lon1 = radians(self.point2.lon)
-        cdef double lat1 = radians(self.point2.lat)
-        cdef double lon2 = radians(self.point1.lon)
-        cdef double lat2 = radians(self.point1.lat)
+        cdef double lon1 = radians(self.point2._lon)
+        cdef double lat1 = radians(self.point2._lat)
+        cdef double lon2 = radians(self.point1._lon)
+        cdef double lat2 = radians(self.point1._lat)
         cdef double delta_lon = lon2 - lon1
         cdef double baz = atan2(sin(delta_lon) * cos(lat2),
                                 cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(delta_lon))
@@ -90,14 +98,14 @@ cdef class Line:
         """
         cdef Point point3 = line.point1
         cdef Point point4 = line.point2
-        cdef bint ccw_123 = ((point3.lat - self.point1.lat) * (self.point2.lon - self.point1.lon) >
-                             (self.point2.lat - self.point1.lat) * (point3.lon - self.point1.lon))
-        cdef bint ccw_124 = ((point4.lat - self.point1.lat) * (self.point2.lon - self.point1.lon) >
-                             (self.point2.lat - self.point1.lat) * (point4.lon - self.point1.lon))
-        cdef bint ccw_134 = ((point4.lat - self.point1.lat) * (point3.lon - self.point1.lon) >
-                             (point3.lat - self.point1.lat) * (point4.lon - self.point1.lon))
-        cdef bint ccw_234 = ((point4.lat - self.point2.lat) * (point3.lon - self.point2.lon) >
-                             (point3.lat - self.point2.lat) * (point4.lon - self.point2.lon))
+        cdef bint ccw_123 = ((point3._lat - self.point1._lat) * (self.point2._lon - self.point1._lon) >
+                             (self.point2._lat - self.point1._lat) * (point3._lon - self.point1._lon))
+        cdef bint ccw_124 = ((point4._lat - self.point1._lat) * (self.point2._lon - self.point1._lon) >
+                             (self.point2._lat - self.point1._lat) * (point4._lon - self.point1._lon))
+        cdef bint ccw_134 = ((point4._lat - self.point1._lat) * (point3._lon - self.point1._lon) >
+                             (point3._lat - self.point1._lat) * (point4._lon - self.point1._lon))
+        cdef bint ccw_234 = ((point4._lat - self.point2._lat) * (point3._lon - self.point2._lon) >
+                             (point3._lat - self.point2._lat) * (point4._lon - self.point2._lon))
         return ccw_134 != ccw_234 and ccw_123 != ccw_124
 
 
@@ -135,16 +143,16 @@ cdef class Polygon:
         cdef double dlon, dlat
         cdef int num_intersects = 0
 
-        if point.lon < lon_range[0] or point.lon > lon_range[1] or point.lat < lat_range[0] or point.lat > lat_range[1]:
+        if point._lon < lon_range[0] or point._lon > lon_range[1] or point._lat < lat_range[0] or point._lat > lat_range[1]:
             return inverse
 
         dlon = (lon_range[1] - lon_range[0]) / 10
         dlat = (lat_range[1] - lat_range[0]) / 10
         cdef list test_lines = [
-            Line(point, Point(point.lon, lat_range[1] + dlat)),
-            Line(point, Point(point.lon, lat_range[0] - dlat)),
-            Line(point, Point(lon_range[1] + dlon, point.lat)),
-            Line(point, Point(lon_range[0] - dlon, point.lat))
+            Line(point, Point(point._lon, lat_range[1] + dlat)),
+            Line(point, Point(point._lon, lat_range[0] - dlat)),
+            Line(point, Point(lon_range[1] + dlon, point._lat)),
+            Line(point, Point(lon_range[0] - dlon, point._lat))
         ]
 
         for test_line in test_lines:

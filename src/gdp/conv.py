@@ -577,7 +577,7 @@ def mseed2sac(args):
     import obspy
     args.offset = -1 * args.offset
     datetime = '[1-2][0-9][0-9][0-9][0-1][0-9][0-3][0-9]T[0-2][0-9][0-5][0-9][0-5][0-9]Z'
-    mseeds = f'^.*{datetime}\_\_{datetime}.*$'
+    mseeds = f'^.*{datetime}__{datetime}.*$'
     regex_mseeds = re.compile(mseeds)
     outdir_orig = os.path.abspath(args.outdir)
 
