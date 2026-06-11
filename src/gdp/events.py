@@ -11,6 +11,26 @@ from obspy.clients.fdsn.mass_downloader import RectangularDomain
 from obspy.clients.fdsn.mass_downloader import Restrictions
 from obspy.clients.fdsn.mass_downloader import MassDownloader
 
+
+def _make_iris_client():
+    """Return an IRIS/EarthScope client with correct service mappings.
+
+    ObsPy v1.4.x does not map Client("IRIS") to the new EarthScope domain,
+    and the IRIS fdsnws-event service has been retired. Both issues are fixed
+    by supplying explicit service_mappings. On v1.5+ the "EARTHSCOPE" alias
+    already resolves dataselect correctly, but the event endpoint still needs
+    to be overridden to the USGS/NEIC service.
+    """
+    _ver = tuple(int(x) for x in obspy.__version__.split('.')[:2])
+    _event_url = "https://earthquake.usgs.gov/fdsnws/event/1/"
+    if _ver >= (1, 5):
+        return Client("EARTHSCOPE", service_mappings={"event": _event_url})
+    else:
+        return Client("IRIS", service_mappings={
+            "dataselect": "https://service.earthscope.org/fdsnws/dataselect/1",
+            "event": _event_url,
+        })
+
 from . import io
 
 import warnings
@@ -196,7 +216,7 @@ class EVENTS:
             data_exist = True
             print(f"Request list of events from datacenter: {datacenter}")
             try:
-                client=Client(datacenter)
+                client = _make_iris_client() if datacenter == 'IRIS' else Client(datacenter)
                 cat = client.get_events(starttime=self.starttime,
                 endtime=self.endtime,
                 minmagnitude=str(self.min_mag),

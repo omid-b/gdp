@@ -42,7 +42,7 @@ class STATIONS:
         if self.config['datacenters']['usp']:
             datacenters.append("http://seisrequest.iag.usp.br/fdsnws/station/1")
         if self.config['datacenters']['iris']:
-            datacenters.append("http://service.iris.edu/fdsnws/station/1")
+            datacenters.append("https://service.earthscope.org/fdsnws/station/1")
         if self.config['datacenters']['ncedc']:
             datacenters.append("http://service.ncedc.org/fdsnws/station/1")
         if self.config['datacenters']['nrcan']:
